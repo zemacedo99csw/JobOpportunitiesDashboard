@@ -1,104 +1,128 @@
-# Implementation Plan: [FEATURE]
+# Implementation Plan: Job Opportunities Dashboard
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+**Branch**: `001-job-opportunities-dashboard` | **Date**: 2026-04-15 | **Spec**: [spec.md](spec.md)
+**Input**: Feature specification from `/specs/001-job-opportunities-dashboard/spec.md`
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+**Note**: This file is produced by the `/speckit.plan` command.
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+A read-only web dashboard that surfaces job opportunities to browsers. The landing page presents 4 summary metric cards (Total, Open, Filled, Avg Time to Fill) and a responsive 4-column card grid. Selecting a card deep-links to a full detail page (no modals). A persistent collapsible left sidebar provides icon-only navigation by default; a sticky top header carries the application name "AI Training Dashboard" and logo. The backend is a Node.js + Express API backed by an in-memory mock data module (real database deferred). The frontend is React 19 + Vite + Tailwind CSS with Headless UI, Heroicons, and Recharts.
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
-
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Language/Version**: JavaScript (ES2022+) — Node.js 22 LTS (backend), React 19 (frontend)
+**Primary Dependencies**:
+- *Frontend*: React 19, React Router 6, Vite 5, Tailwind CSS 3, Headless UI 2, Heroicons 2, Recharts 2, date-fns 3
+- *Backend*: Node.js 22 LTS, Express 5, cors, dotenv
+**Storage**: In-memory mock data module (JSON array in `backend/src/data/mock-jobs.js`); PostgreSQL planned for Phase 2 (schema defined in `data-model.md`)
+**Testing**: Vitest + React Testing Library (frontend); Vitest + Supertest (backend API)
+**Target Platform**: Modern web browsers — Chrome 120+, Firefox 122+, Safari 17+, Edge 120+; responsive at ≤640px / 641–1024px / ≥1025px
+**Project Type**: Full-stack read-only web application (SPA frontend + REST API backend)
+**Performance Goals**: First Contentful Paint < 2 s; Largest Contentful Paint < 3 s; landing page metrics populated within 3 s (SC-002)
+**Constraints**: Strictly read-only — no INSERT/UPDATE/DELETE at any layer; no authentication or session management; no modals or overlays; `prefers-color-scheme` dark/light required
+**Scale/Scope**: Single-user browsing; low concurrent load (≤100 RPS expected); ~2 pages, ~15 React components
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+| Principle | Status | Notes |
+|-----------|--------|-------|
+| I. Read-Only Integrity | ✅ PASS | Backend exposes only `GET` endpoints; no mutation routes planned; mock store is a frozen read-only array |
+| II. Visual Excellence & Responsiveness | ✅ PASS | Three breakpoints defined; Tailwind dark mode via `dark:` classes; CSS transitions on sidebar and card hover |
+| III. Standardized Data Formatting | ✅ PASS | `formatSalary(min, max)` → `€{n}k–€{m}k`; `formatRelativeDate(ts)` → relative string; both utilities mandatory at presentation layer |
+| IV. No Modal or Popup Windows | ✅ PASS | Detail view is a dedicated route `/jobs/:id`; no `<dialog>`, `<Transition>` overlay, or drawer components for content |
+| V. Scope Integrity | ✅ PASS | No auth, no admin, no save/submit, no server-side persisted preferences; YAGNI enforced |
+
+**Pre-design gate:** All 5 principles PASS. No violations. Proceeding to Phase 0.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+specs/001-job-opportunities-dashboard/
+├── plan.md              # This file
+├── research.md          # Phase 0 output
+├── data-model.md        # Phase 1 output
+├── quickstart.md        # Phase 1 output
+├── contracts/
+│   └── jobs-api.md      # REST API contract
+└── tasks.md             # Phase 2 output (/speckit.tasks — NOT created here)
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
-
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
 backend/
 ├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
+│   ├── data/
+│   │   └── mock-jobs.js         # In-memory mock data store (read-only array)
+│   ├── formatters/
+│   │   ├── salary.js            # formatSalary(min, max) → €{n}k–€{m}k
+│   │   └── date.js              # formatRelativeDate(ts) → "2 days ago"
+│   ├── routes/
+│   │   └── jobs.js              # GET /api/jobs, GET /api/jobs/:id, GET /api/metrics
+│   ├── middleware/
+│   │   └── errorHandler.js      # 404 + 500 handlers
+│   └── server.js                # Express app entry point
+├── tests/
+│   ├── routes/
+│   │   └── jobs.test.js
+│   └── formatters/
+│       ├── salary.test.js
+│       └── date.test.js
+├── package.json
+└── .env.example
 
 frontend/
 ├── src/
 │   ├── components/
+│   │   ├── layout/
+│   │   │   ├── AppShell.jsx         # Root layout — combines Header + Sidebar + outlet
+│   │   │   ├── TopHeader.jsx        # Sticky header with logo + app name
+│   │   │   └── Sidebar.jsx          # Collapsible icon/label nav
+│   │   ├── dashboard/
+│   │   │   ├── MetricCard.jsx       # Single metric summary card
+│   │   │   ├── MetricsRow.jsx       # 4-metric horizontal row
+│   │   │   ├── JobCard.jsx          # Landing page job card (truncated)
+│   │   │   └── JobGrid.jsx          # Responsive 4/2/1 col grid + empty state
+│   │   └── shared/
+│   │       ├── StatusBadge.jsx      # Color-coded status pill
+│   │       ├── SkillChip.jsx        # Single skill tag
+│   │       ├── BenefitIcon.jsx      # Icon + aria-label for one benefit
+│   │       └── BenefitsList.jsx     # Row of BenefitIcon components
 │   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+│   │   ├── DashboardPage.jsx        # Landing page (metrics + grid)
+│   │   └── JobDetailPage.jsx        # Full detail view (/jobs/:id)
+│   ├── services/
+│   │   └── jobsApi.js               # fetch wrappers for backend endpoints
+│   ├── utils/
+│   │   ├── formatSalary.js          # €{n}k–€{m}k formatter (mirrors backend)
+│   │   └── formatRelativeDate.js    # Relative time via date-fns
+│   ├── hooks/
+│   │   ├── useJobs.js               # Custom hook — fetches paginated job list
+│   │   └── useJobDetail.js          # Custom hook — fetches single job by id
+│   ├── constants/
+│   │   ├── statusColors.js          # Status → Tailwind color token map
+│   │   └── benefitIcons.js          # Benefit id → Heroicon component map
+│   ├── App.jsx                      # Router root
+│   ├── main.jsx                     # Vite entry
+│   └── index.css                    # Tailwind base directives + custom tokens
+├── tests/
+│   ├── components/
+│   └── utils/
+├── public/
+│   └── logo.png                     # Placeholder logo (replaced by design team)
+├── index.html
+├── vite.config.js
+├── tailwind.config.js
+└── package.json
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: Option 2 (Web application) — separate `backend/` and `frontend/` top-level directories. The frontend is a Vite SPA; the backend is an Express server. Both are independent npm workspaces. Communication is via REST over `http://localhost:3001` in development (proxied by Vite's `server.proxy`).
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
-
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+> No Constitution Check violations — this section is intentionally empty.
