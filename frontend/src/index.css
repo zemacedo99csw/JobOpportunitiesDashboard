@@ -1,0 +1,15 @@
+/* Tailwind CSS base directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom tokens */
+@layer base {
+  :root {
+    --color-brand: #4f46e5;
+  }
+
+  html {
+    @apply antialiased;
+  }
+}
